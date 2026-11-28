@@ -171,10 +171,9 @@ FOX_RECOVERY_BOOT_PARTITION := /dev/block/bootdevice/by-name/boot
 FOX_RECOVERY_SYSTEM_PARTITION := /dev/block/mapper/system
 FOX_RECOVERY_VENDOR_PARTITION := /dev/block/mapper/vendor
 
-# Shell & Tools
+# Shell & Tools (nano is built from source by default on fox_16.0)
 FOX_USE_BASH_SHELL := 1
 FOX_ASH_IS_BASH := 1
-FOX_USE_NANO_EDITOR := 1
 FOX_USE_TAR_BINARY := 1
 FOX_USE_SED_BINARY := 1
 FOX_USE_XZ_UTILS := 1

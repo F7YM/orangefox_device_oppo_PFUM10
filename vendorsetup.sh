@@ -22,7 +22,6 @@ export OF_DEFAULT_TIMEZONE="CST-8"
 export OF_QUICK_BACKUP_LIST="/boot;/vendor_boot;/dtbo;"
 export FOX_USE_BASH_SHELL=1
 export FOX_ASH_IS_BASH=1
-export FOX_USE_NANO_EDITOR=1
 export FOX_USE_TAR_BINARY=1
 export FOX_USE_SED_BINARY=1
 export FOX_USE_XZ_UTILS=1
