@@ -1,6 +1,8 @@
 # Qualcomm SM6375 (holi) recovery init for OPPO A96 5G (PFUM10)
 
 on early-init
+    # Keep Recovery globally Permissive when paired with Mode A dynamic SELinux kernel
+    write /sys/fs/selinux/enforce 0
     # Cgroup subdirs required by logd (SCHED_SP_BACKGROUND) and keystore2
     mkdir /dev/cpuctl/background 0755 system system
     mkdir /dev/blkio/background 0755 system system
