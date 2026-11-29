@@ -19,9 +19,8 @@ TARGET_2ND_CPU_ABI := armeabi-v7a
 TARGET_2ND_CPU_ABI2 := armeabi
 TARGET_2ND_CPU_VARIANT := generic
 
-# API Level (Android 11 / R shipping & vendor)
+# API Level (Android 11 / R shipping; BOARD_API_LEVEL is auto-set by build system)
 BOARD_SHIPPING_API_LEVEL := 30
-BOARD_API_LEVEL := 30
 
 # Bootloader
 TARGET_NO_BOOTLOADER := false
