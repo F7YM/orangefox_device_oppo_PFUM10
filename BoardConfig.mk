@@ -19,6 +19,10 @@ TARGET_2ND_CPU_ABI := armeabi-v7a
 TARGET_2ND_CPU_ABI2 := armeabi
 TARGET_2ND_CPU_VARIANT := generic
 
+# API Level (Android 11 / R shipping & vendor)
+BOARD_SHIPPING_API_LEVEL := 30
+BOARD_API_LEVEL := 30
+
 # Bootloader
 TARGET_NO_BOOTLOADER := false
 TARGET_USES_UEFI := true
@@ -136,8 +140,19 @@ TW_NO_SCREEN_BLANK := true
 TW_OVERRIDE_SYSTEM_PROPS := \
     "ro.build.fingerprint=ro.vendor.build.fingerprint;ro.build.version.incremental"
 
-# Phase 1: Focus on clean boot & core recovery features before FBE wrappedkey_v0 port
-TW_INCLUDE_CRYPTO := false
+# Encryption (FBE v2 + wrappedkey_v0 + dm-default-key metadata encryption)
+TW_INCLUDE_CRYPTO := true
+TW_INCLUDE_CRYPTO_FBE := true
+TW_INCLUDE_FBE_METADATA_DECRYPT := true
+TW_USE_FSCRYPT_POLICY := 2
+
+# Force Keymaster 4.1 KEY_REQUIRES_UPGRADE path so ofox_vold's
+# *opHandle.getUpgradedBlob() never dereferences an empty std::optional
+# even after Load_Vendor_Modules() overrides ro.build.version.security_patch.
+PLATFORM_VERSION := 99.87.36
+PLATFORM_VERSION_LAST_STABLE := $(PLATFORM_VERSION)
+PLATFORM_SECURITY_PATCH := 2099-12-31
+VENDOR_SECURITY_PATCH := $(PLATFORM_SECURITY_PATCH)
 
 # Load ADSP/audio base dlkm modules from recovery ramdisk (helps battery gauge on SM6375)
 TW_LOAD_VENDOR_MODULES := "q6_pdr_dlkm.ko q6_notifier_dlkm.ko snd_event_dlkm.ko apr_dlkm.ko adsp_loader_dlkm.ko"
@@ -162,6 +177,7 @@ OF_ENABLE_LPTOOLS := 1
 OF_ENABLE_WLAN := 0
 OF_DEFAULT_TIMEZONE := CST-8
 OF_QUICK_BACKUP_LIST := /boot;/vendor_boot;/dtbo;
+OF_USE_DATA_RECOVERY_FOR_SETTINGS := 1
 
 # A/B & Virtual A/B (Recovery-in-Boot)
 FOX_AB_DEVICE := 1

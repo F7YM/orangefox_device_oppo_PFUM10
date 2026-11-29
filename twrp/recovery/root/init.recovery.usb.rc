@@ -1,15 +1,19 @@
 # USB ConfigFS setup for OPPO A96 5G (PFUM10 / holi / 4e00000.dwc3)
 #
-# Note: /system/etc/init/hw/init.rc already defines ConfigFS triggers for
-# adb, sideload, and fastboot using ro.recovery.usb.{vid,adb.pid,fastboot.pid}
+# Note: /system/etc/init/hw/init.rc runs `on fs` before imported `on fs`
+# actions, so ConfigFS + all three FunctionFS endpoints (mtp, adb, fastboot)
+# must be created and mounted in `on early-fs` before `init.rc` sets
+# `sys.usb.config=adb` and starts `adbd`.
+#
+# /system/etc/init/hw/init.rc already defines ConfigFS triggers for adb,
+# sideload, and fastboot using ro.recovery.usb.{vid,adb.pid,fastboot.pid}
 # (18D1:D001 / 18D1:4EE0). To avoid duplicate UDC binds and PID clashes, this
-# file only initializes the gadget + FunctionFS mounts, handles UDC peripheral
-# mode, cleans up extra symlinks/VID on "none", and adds MTP / MTP+ADB modes.
+# file does not duplicate those blocks and only adds cleanup on "none" plus
+# MTP / MTP+ADB modes.
 
 on early-fs
-    setprop sys.usb.configfs 0
-
-on fs
+    setprop sys.usb.controller ${ro.boot.usbcontroller}
+    write /sys/bus/platform/devices/4e00000.ssusb/mode peripheral
     mkdir /config
     mount configfs none /config
     mkdir /config/usb_gadget/g1 0770 shell shell
@@ -33,14 +37,20 @@ on fs
     symlink /config/usb_gadget/g1/configs/b.1 /config/usb_gadget/g1/os_desc/b.1
     mkdir /dev/usb-ffs 0775 shell system
     mkdir /dev/usb-ffs/mtp 0770 shell system
+    mkdir /dev/usb-ffs/adb 0770 shell system
+    mkdir /dev/usb-ffs/fastboot 0770 shell system
     mount functionfs mtp /dev/usb-ffs/mtp uid=1024,gid=1024,rmode=0770,fmode=0660,no_disconnect=1
+    mount functionfs adb /dev/usb-ffs/adb uid=2000,gid=1000,rmode=0770,fmode=0660,no_disconnect=1
+    mount functionfs fastboot /dev/usb-ffs/fastboot uid=1000,gid=1000,rmode=0770,fmode=0660,no_disconnect=1
     setprop sys.usb.mtp.device_type 3
     setprop sys.usb.mtp.batchcancel 1
     setprop sys.usb.configfs 1
 
 on property:ro.boot.usbcontroller=*
     setprop sys.usb.controller ${ro.boot.usbcontroller}
-    write /sys/class/udc/${ro.boot.usbcontroller}/device/../mode peripheral
+    wait /sys/bus/platform/devices/4e00000.ssusb/mode
+    write /sys/bus/platform/devices/4e00000.ssusb/mode peripheral
+    wait /sys/class/udc/${ro.boot.usbcontroller} 1
 
 # /system/etc/init/hw/init.rc already unbinds UDC, stops adbd/fastbootd,
 # resets sys.usb.ffs.ready, removes f1, and updates sys.usb.state on "none".
@@ -61,6 +71,7 @@ on property:sys.usb.config=mtp,adb && property:sys.usb.configfs=1
     start adbd
 
 on property:sys.usb.config=mtp && property:sys.usb.configfs=1
+    write /config/usb_gadget/g1/UDC "none"
     write /config/usb_gadget/g1/configs/b.1/strings/0x409/configuration "mtp"
     rm /config/usb_gadget/g1/configs/b.1/f1
     rm /config/usb_gadget/g1/configs/b.1/f2
@@ -71,6 +82,7 @@ on property:sys.usb.config=mtp && property:sys.usb.configfs=1
     setprop sys.usb.state ${sys.usb.config}
 
 on property:sys.usb.ffs.ready=1 && property:sys.usb.config=mtp,adb && property:sys.usb.configfs=1
+    write /config/usb_gadget/g1/UDC "none"
     write /config/usb_gadget/g1/configs/b.1/strings/0x409/configuration "mtp_adb"
     rm /config/usb_gadget/g1/configs/b.1/f1
     rm /config/usb_gadget/g1/configs/b.1/f2

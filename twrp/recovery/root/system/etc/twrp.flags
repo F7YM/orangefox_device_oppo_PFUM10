@@ -13,7 +13,7 @@
 /persist_image     emmc    /dev/block/bootdevice/by-name/persist                        flags=display="Persist Image";backup=1
 
 # Firmware & Modem
-/firmware          vfat    /dev/block/bootdevice/by-name/modem                          flags=slotselect;display="Firmware";fsflags="ro,shortname=lower,uid=1000,gid=1000,dmask=222,fmask=333,context=u:object_r:firmware_file:s0"
+/firmware          vfat    /dev/block/bootdevice/by-name/modem                          flags=slotselect;display="Firmware";fsflags="ro,shortname=lower,uid=1000,gid=1000,dmask=222,fmask=333"
 /modem             emmc    /dev/block/bootdevice/by-name/modem                          flags=slotselect;backup=1;display="Modem"
 /bluetooth         emmc    /dev/block/bootdevice/by-name/bluetooth                      flags=slotselect;backup=1;subpartitionof=/modem
 /dsp               emmc    /dev/block/bootdevice/by-name/dsp                            flags=slotselect;backup=1;subpartitionof=/modem

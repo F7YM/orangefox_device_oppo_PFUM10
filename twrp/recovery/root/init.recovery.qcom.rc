@@ -1,17 +1,70 @@
+# Qualcomm SM6375 (holi) recovery init for OPPO A96 5G (PFUM10)
+
+on early-init
+    # Cgroup subdirs required by logd (SCHED_SP_BACKGROUND) and keystore2
+    mkdir /dev/cpuctl/background 0755 system system
+    mkdir /dev/blkio/background 0755 system system
+    mkdir /dev/cpuset/foreground 0755 system system
+
 on init
     write /sys/class/backlight/panel0-backlight/brightness 1024
+    # Provide read-only /mnt/vendor/persist symlink to /persist for ueventd & QSEE SFS
+    mkdir /mnt/vendor 0755 root root
+    symlink /persist /mnt/vendor/persist
 
 on fs
     export LD_LIBRARY_PATH /system/lib64:/vendor/lib64:/vendor/lib64/hw:/system_ext/lib64
     wait /dev/block/platform/soc/${ro.boot.bootdevice}
     symlink /dev/block/platform/soc/${ro.boot.bootdevice} /dev/block/bootdevice
+    write /proc/sys/kernel/firmware_config/force_sysfs_fallback 1
     start vendor.boot-hal-1-1
 
-on boot
-    setprop sys.usb.config adb
-
-on property:twrp.modules.loaded=true
-    mkdir /firmware
-    mount vfat /dev/block/bootdevice/by-name/modem${ro.boot.slot_suffix} /firmware ro
+# Process_Keymaster_Version() sets keymaster_ver immediately after unmounting
+# the ROM's /vendor partition (restoring the recovery ramdisk /vendor) and
+# after Load_Vendor_Modules() has loaded ADSP dlkms and synced security patch
+# properties. Mounting /vendor/firmware_mnt and starting QSEE/Keymaster here
+# avoids racing with the temporary ROM /vendor mount during Process_Fstab().
+on property:keymaster_ver=*
+    mkdir /vendor/firmware_mnt 0755 root root
+    mount vfat /dev/block/bootdevice/by-name/modem${ro.boot.slot_suffix} /vendor/firmware_mnt ro,shortname=lower,uid=1000,gid=1000,dmask=222,fmask=333
+    chmod 0660 /dev/qseecom
+    chown system drmrpc /dev/qseecom
+    chmod 0664 /dev/ion
+    chown system system /dev/ion
+    start vendor.qseecomd
+    wait /sys/kernel/boot_adsp/boot 2
     write /sys/kernel/boot_adsp/boot 1
-    umount /firmware
+
+on property:vendor.sys.listeners.registered=true
+    start vendor.keymaster-4-1
+    start gatekeeper-1-0
+
+on property:twrp.all.users.decrypted=true
+    stop vendor.keymaster-4-1
+    stop gatekeeper-1-0
+    stop vendor.qseecomd
+    umount /vendor/firmware_mnt
+
+service vendor.qseecomd /vendor/bin/qseecomd
+    user root
+    group root
+    setenv LD_LIBRARY_PATH /vendor/lib64:/vendor/lib64/hw:/system/lib64:/sbin
+    disabled
+    oneshot
+    seclabel u:r:recovery:s0
+
+service vendor.keymaster-4-1 /vendor/bin/hw/android.hardware.keymaster@4.1-service-qti
+    user root
+    group root drmrpc
+    setenv LD_LIBRARY_PATH /vendor/lib64:/vendor/lib64/hw:/system/lib64:/sbin
+    disabled
+    oneshot
+    seclabel u:r:recovery:s0
+
+service gatekeeper-1-0 /vendor/bin/hw/android.hardware.gatekeeper@1.0-service-qti
+    user root
+    group root
+    setenv LD_LIBRARY_PATH /vendor/lib64:/vendor/lib64/hw:/system/lib64:/sbin
+    disabled
+    oneshot
+    seclabel u:r:recovery:s0
